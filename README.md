@@ -1,6 +1,6 @@
 # bits
 
-Environment bootstrap, Go utilities and a [Claude Code plugin](https://code.claude.com/docs/en/plugins) marketplace.
+Environment bootstrap, Go utilities, a Go comment linter and a [Claude Code plugin](https://code.claude.com/docs/en/plugins) marketplace.
 
 ## Setup
 
@@ -19,6 +19,11 @@ See `setup.sh --help` for the rest.
 
 The lists it installs — `setup/aliases.sh` and `setup/packages.txt` — are read from a checkout, else fetched at `--ref`.
 Per-machine additions go in `~/.config/bits/aliases.local.sh`, which bits never touches.
+
+## widower
+
+[widower](widower) is a golangci-lint plugin and standalone analyzer that keeps `//` comments filled to a fixed width.
+It is a separate module, `github.com/amwolff/bits/widower`, tagged `widower/vX.Y.Z`.
 
 ## Install
 

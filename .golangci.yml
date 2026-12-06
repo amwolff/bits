@@ -22,6 +22,10 @@ linters:
         - fieldalignment
     misspell:
       locale: US
+  exclusions:
+    paths:
+      # Copied verbatim from the Go source tree.
+      - widower/doccomment_parse.go
 formatters:
   enable:
     - goimports
