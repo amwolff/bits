@@ -158,9 +158,10 @@ func (fc *fileChecker) check(f *ast.File) {
 		}
 	}
 
+	header := fileHeader(f)
 	for _, g := range f.Comments {
-		if skip[g] || ignored(g) || g.End() < f.Package && g != f.Doc {
-			continue // file headers hold licenses and build constraints
+		if g == header || skip[g] || ignored(g) {
+			continue
 		}
 		var run []commentLine
 		flush := func() {
@@ -189,6 +190,31 @@ func (fc *fileChecker) check(f *ast.File) {
 		}
 		flush()
 	}
+}
+
+// fileHeader returns the comment that opens f, which typically holds a
+// license, unless it is the package doc: the first comment group before
+// the package clause that has any text, unlike //go:build and other directives.
+func fileHeader(f *ast.File) *ast.CommentGroup {
+	for _, g := range f.Comments {
+		if g.Pos() > f.Package {
+			break
+		}
+		if slices.ContainsFunc(g.List, hasText) {
+			if g == f.Doc {
+				return nil
+			}
+			return g
+		}
+	}
+	return nil
+}
+
+// hasText reports whether c is a /* */ comment or a // comment with
+// text other than a directive.
+func hasText(c *ast.Comment) bool {
+	text, ok := strings.CutPrefix(c.Text, "//")
+	return !ok || strings.TrimSpace(text) != "" && isProse(text)
 }
 
 // ignored reports whether g has a //widower:ignore directive.

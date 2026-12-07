@@ -35,7 +35,7 @@ Unindented items (`// - item`) are lists to widower, though gofmt takes them for
 
 - code blocks, headings and link definitions, as [go/doc/comment](https://pkg.go.dev/go/doc/comment) parses them
 - directives (`//go:generate`, `//nolint`, …), trailing comments (`x := 1 // …`) and `/* */` comments
-- comments above the package clause, other than the package doc: licenses and build constraints
+- the comment that opens the file, typically a license, unless it is the package doc
 - the doc comment of an import, which may be a cgo preamble
 - example output (`// Output:` and what follows, in `_test.go` files)
 - text that looks like commented-out code, tables or drawings, or that is aligned by hand

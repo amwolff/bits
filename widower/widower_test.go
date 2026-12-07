@@ -829,10 +829,28 @@ func TestAnalysistest(t *testing.T) {
 }
 
 func TestFileHeader(t *testing.T) {
-	src := "// Copyright 2026 Someone. All rights reserved.\n// Use of this source code is governed by a license.\n\n// Package p is\n// short.\npackage p\n"
-	diags, _ := runSource(t, Settings{LineLength: 80, TabWidth: 4}, "a.go", src)
-	if len(diags) != 1 || diags[0].line != 4 {
-		t.Errorf("got diagnostics %v, want one for the package doc on line 4", diags)
+	const (
+		license = "// Copyright 2026 Someone. All rights reserved.\n// Use of this source code is governed by a license.\n\n"
+		note    = "// A note\n// here.\n\n"
+		doc     = "// Package p is\n// short.\n"
+	)
+	for _, c := range []struct {
+		name, src string
+		lines     []int
+	}{
+		{"license and package doc", license + doc + "package p\n", []int{4}},
+		{"license, note and package doc", license + note + doc + "package p\n", []int{4, 7}},
+		{"build constraint first", "//go:build linux\n\n" + license + "package p\n", nil},
+		{"package doc only", doc + "package p\n", []int{1}},
+	} {
+		diags, _ := runSource(t, Settings{LineLength: 80, TabWidth: 4}, "a.go", c.src)
+		var lines []int
+		for _, d := range diags {
+			lines = append(lines, d.line)
+		}
+		if !slices.Equal(lines, c.lines) {
+			t.Errorf("%s: got diagnostics on lines %v, want %v", c.name, lines, c.lines)
+		}
 	}
 }
 
