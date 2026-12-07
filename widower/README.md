@@ -49,9 +49,9 @@ Rewrapping never starts a line with a word that reads as a list marker (`-`, `7.
 
 | Setting        | Default | Meaning                                                                                    |
 |----------------|---------|--------------------------------------------------------------------------------------------|
-| `line-length`  | 80      | Columns lines are filled to.                                                               |
+| `line-length`  | 72      | Columns lines are filled to.                                                               |
 | `tab-width`    | 4       | Columns a tab counts as.                                                                   |
-| `max-overflow` | 10      | Columns past `line-length` a line may take to keep the last word company; 0 allows widows. |
+| `max-overflow` | 45      | Columns past `line-length` a line may take to keep the last word company; 0 allows widows. |
 
 ## With golangci-lint
 

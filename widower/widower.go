@@ -32,7 +32,7 @@ type Settings struct {
 
 // DefaultSettings returns the settings the analyzer uses unless told otherwise.
 func DefaultSettings() Settings {
-	return Settings{LineLength: 80, TabWidth: 4, MaxOverflow: 10}
+	return Settings{LineLength: 72, TabWidth: 4, MaxOverflow: 45}
 }
 
 // Validate reports whether the settings are usable.
@@ -71,12 +71,12 @@ func NewAnalyzer(s Settings) *analysis.Analyzer {
 
 const doc = `report // comments that are not wrapped to a fixed width
 
-Every paragraph and list item of a // comment must be filled greedily: each
-line holds as many words as fit within the line length. Rather than be left
-alone on the last line, the last word joins the line above if that line then
-takes at most the maximum overflow more columns. Lists are laid out the way
-gofmt lays them out in doc comments. For what is left alone, see
-https://github.com/amwolff/bits/tree/main/widower.`
+Every paragraph and list item of a // comment must be filled greedily:
+each line holds as many words as fit within the line length. Rather than
+be left alone on the last line, the last word joins the line above if
+that line then takes at most the maximum overflow more columns. Lists
+are laid out the way gofmt lays them out in doc comments. For what is
+left alone, see https://github.com/amwolff/bits/tree/main/widower.`
 
 type checker struct {
 	s Settings
