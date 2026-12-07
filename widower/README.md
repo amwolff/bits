@@ -43,7 +43,7 @@ Unindented items (`// - item`) are lists to widower, though gofmt takes them for
 - generated files
 - comment groups with a `//widower:ignore` line; with golangci-lint, `//nolint:widower` works as usual
 
-Rewrapping never starts a line with a word that reads as a list marker (`-`, `7.`), and never joins lines into one that go doc would take for a heading.
+Rewrapping never starts a line with a word that reads as a list marker (`-`, `7.`), never splits a quoted string whose spacing matters (`"  - "`), and never joins lines into one that go doc would take for a heading.
 
 ## Settings
 

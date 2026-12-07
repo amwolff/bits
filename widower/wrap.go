@@ -31,24 +31,26 @@ type unit struct {
 	first, rest int
 }
 
-// splitWords splits the lines of a paragraph into words. It reports
-// false if the spacing suggests the text is aligned by hand: tabs, runs
-// of three or more spaces, or two spaces anywhere but after the end of
-// a sentence.
+// splitWords splits the lines of a paragraph into words. A string in
+// double quotes or backquotes whose spacing matters is one word, spaces
+// included. splitWords reports false if the spacing suggests the text
+// is aligned by hand: tabs, runs of three or more spaces, or two spaces
+// anywhere but after the end of a sentence.
 func splitWords(lines []string, gofmtQuotes bool) (words []word, counts []int, ok bool) {
 	for _, line := range lines {
+		if strings.Contains(line, "\t") {
+			return nil, nil, false
+		}
+		quoted := quotedSpaces(line)
 		n, gap := 0, 0
 		for i := 0; i < len(line); {
-			switch line[i] {
-			case ' ':
+			if line[i] == ' ' && !quoted[i] {
 				gap++
 				i++
 				continue
-			case '\t':
-				return nil, nil, false
 			}
 			j := i
-			for j < len(line) && line[j] != ' ' && line[j] != '\t' {
+			for j < len(line) && (line[j] != ' ' || quoted[j]) {
 				j++
 			}
 			if n == 0 {
@@ -62,6 +64,37 @@ func splitWords(lines []string, gofmtQuotes bool) (words []word, counts []int, o
 		counts = append(counts, n)
 	}
 	return words, counts, true
+}
+
+// quotedSpaces marks the bytes of line inside strings in double quotes
+// or backquotes, closed on the same line, whose spacing matters:
+// strings that start or end with a space or hold two in a row, like
+// "  - ". A quote opens a string only at the start of the line or after
+// a space or an opening bracket, and closes it only before a space,
+// punctuation, or the end of the line, so that the ends of strings
+// spanning lines pair with nothing.
+func quotedSpaces(line string) []bool {
+	quoted := make([]bool, len(line))
+	for _, q := range []byte{'"', '`'} {
+		open := -1
+		for i := 0; i < len(line); i++ {
+			switch {
+			case line[i] != q:
+			case open < 0:
+				if i == 0 || strings.IndexByte(" ([{", line[i-1]) >= 0 {
+					open = i
+				}
+			case i+1 == len(line) || strings.IndexByte(" .,;:!?)]}", line[i+1]) >= 0:
+				if s := line[open+1 : i]; strings.HasPrefix(s, " ") || strings.HasSuffix(s, " ") || strings.Contains(s, "  ") {
+					for k := open + 1; k < i; k++ {
+						quoted[k] = true
+					}
+				}
+				open = -1
+			}
+		}
+	}
+	return quoted
 }
 
 // textWidth returns the number of columns s takes. With gofmtQuotes, it

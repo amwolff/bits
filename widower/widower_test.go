@@ -437,6 +437,53 @@ func F() {}
 `,
 		},
 		{
+			name:     "quoted strings whose spacing matters are one word",
+			settings: width(72, 10),
+			src: `// listLayout is a list laid out the way gofmt lays out lists: a bullet item
+// starts with "  - ", a numbered one with " N. ", and any other line of an
+// item is indented by four spaces.
+type T struct{}
+`,
+			diags: []string{"1: longer than 72 columns"},
+			fixed: `// listLayout is a list laid out the way gofmt lays out lists: a bullet
+// item starts with "  - ", a numbered one with " N. ", and any other
+// line of an item is indented by four spaces.
+type T struct{}
+`,
+		},
+		{
+			name:     "quoted strings whose spacing does not matter break like prose",
+			settings: width(20, 0),
+			src: `// He said "this is fine" and left.
+func F() {}
+`,
+			diags: []string{"1: longer than 20 columns"},
+			fixed: `// He said "this is
+// fine" and left.
+func F() {}
+`,
+		},
+		{
+			name:     "quoted strings whose spacing matters stay whole",
+			settings: width(20, 0),
+			src:      "// Prefix lines with `  - ` to list them.\nfunc F() {}\n",
+			diags:    []string{"1: longer than 20 columns"},
+			fixed:    "// Prefix lines with\n// `  - ` to list\n// them.\nfunc F() {}\n",
+		},
+		{
+			name:     "strings spanning lines do not pair with others",
+			settings: width(40, 0),
+			src: `// To combine holes like "l1
+// = _" and "l2 = &_", we would need more.
+func F() {}
+`,
+			diags: []string{"1: room"},
+			fixed: `// To combine holes like "l1 = _" and
+// "l2 = &_", we would need more.
+func F() {}
+`,
+		},
+		{
 			name:     "code blocks and headings are left alone",
 			settings: width(20, 0),
 			src: `// # A heading that is too long

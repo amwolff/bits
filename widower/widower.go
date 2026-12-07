@@ -465,9 +465,9 @@ func (rc *runChecker) sameBlocks(s span, out []string) bool {
 	return true
 }
 
-// listLayout is a list laid out the way gofmt lays out lists: a bullet item
-// starts with "  - ", a numbered one with " N. ", and any other line of an
-// item is indented by four spaces.
+// listLayout is a list laid out the way gofmt lays out lists: a bullet
+// item starts with "  - ", a numbered one with " N. ", and any other
+// line of an item is indented by four spaces.
 type listLayout struct {
 	lines []commentLine
 	// out is the text of each line, following its "//".
