@@ -62,7 +62,7 @@ version: v2.15.0
 plugins:
   - module: github.com/amwolff/bits/widower
     import: github.com/amwolff/bits/widower/plugin
-    version: v0.1.0 # the module's tags are widower/vX.Y.Z
+    version: v0.2.0 # the module's tags are widower/vX.Y.Z
 ```
 
 and enable the linter in `.golangci.yml`:
