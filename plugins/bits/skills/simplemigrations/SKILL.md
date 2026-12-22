@@ -1,7 +1,6 @@
 ---
 name: simplemigrations
 description: Use when working with database migrations in Go using simplemigrations, creating migration adapters, integrating migrations with dbx-generated code, or setting up schema versioning. Covers MigrateToLatest, MigrateToLatestWithSchema, and the adapter pattern for dbx integration.
-argument-hint: "[migrate|adapter|dbx-integration|schema-version|help]"
 ---
 
 # simplemigrations - Database Migration Library
@@ -60,6 +59,8 @@ type Migration struct {
 }
 ```
 
+The migrations slice must not be empty.
+
 ## Primary Functions
 
 ### MigrateToLatest
@@ -76,9 +77,11 @@ func MigrateToLatest(
 ) error
 ```
 
+The caller owns the transaction and must commit it.
+
 ### MigrateToLatestWithSchema
 
-PostgreSQL-specific function that can create isolated schemas:
+PostgreSQL-specific function that opens and commits its own transaction and can create isolated schemas:
 
 ```go
 func MigrateToLatestWithSchema(
@@ -86,10 +89,42 @@ func MigrateToLatestWithSchema(
     log Logger,
     db DB,
     schema string,      // Schema name (empty = default schema)
-    temporary bool,     // If true, cleanup will drop the schema
+    temporary bool,     // If true, cleanup will drop the schema (requires a schema name)
     migrations []Migration,
-    shouldRetry func(err error) bool,  // Retry predicate for transient errors
+    shouldRetry func(err error) bool,  // Fresh database predicate; must not be nil
 ) (cleanup func() error, err error)
+```
+
+`cleanup` is non-nil whenever `err` is nil. It reuses `ctx`, so `ctx` must still be valid when `cleanup` runs.
+
+### The shouldRetry Predicate
+
+On a fresh database, reading the latest version fails because the schema_versions table doesn't exist yet. Returning true from `shouldRetry` starts over **with the version check skipped**, which runs every migration from the beginning. The predicate must therefore:
+
+- **Return true for the missing table.** A predicate that always returns false can never migrate a fresh database.
+- **Return false for everything else.** Don't use it for transient errors such as serialization failures: on an existing database, the retry would run already applied migrations again.
+- **Return true only once.** The library doesn't limit retries. A migration that refers to a table that doesn't exist fails with the same error code and would otherwise loop forever.
+
+```go
+import (
+    "errors"
+
+    "github.com/jackc/pgx/v5/pgconn"
+)
+
+// retryOnFreshDatabase allows a single retry after a missing table error.
+// Create a new predicate for every MigrateToLatestWithSchema call.
+func retryOnFreshDatabase() func(error) bool {
+    var retried bool
+    return func(err error) bool {
+        var pgErr *pgconn.PgError
+        if retried || !errors.As(err, &pgErr) || pgErr.Code != "42P01" { // undefined_table
+            return false
+        }
+        retried = true
+        return true
+    }
+}
 ```
 
 ### Helper Functions
@@ -107,7 +142,7 @@ var _ Logger = NopLogger{}
 
 ## Integration with DBX
 
-The optimal pattern for combining simplemigrations with dbx-generated code.
+The recommended pattern for combining simplemigrations with dbx-generated code.
 
 ### Step 1: Define schema_version Model in DBX
 
@@ -131,7 +166,7 @@ read first (
 
 This generates:
 - `Create_SchemaVersion(ctx, number, comment) (*SchemaVersion, error)`
-- `First_SchemaVersion_Number_OrderBy_Desc_Number(ctx) (*Number_Row, error)`
+- `First_SchemaVersion_Number_OrderBy_Desc_Number(ctx) (*Number_Row, error)`, which returns a nil row when the table is empty
 
 ### Step 2: Generate DBX Code
 
@@ -233,7 +268,8 @@ func (a *TxAdapter) Rollback() error {
 ```go
 var Migrations = []simplemigrations.Migration{
     {
-        // Version 1: Create schema_versions table (matches dbx model)
+        // Version 1: Create schema_versions table (matches dbx model, whose
+        // table name is pluralized by default)
         Queries: []string{`
             CREATE TABLE schema_versions (
                 number integer NOT NULL,
@@ -269,66 +305,95 @@ var Migrations = []simplemigrations.Migration{
 ### Step 5: Run Migrations
 
 ```go
-func SetupDatabase(ctx context.Context, source string) (*DB, func() error, error) {
+import (
+    "context"
+
+    "github.com/amwolff/simplemigrations"
+)
+
+func SetupDatabase(ctx context.Context, source string) (*DB, error) {
     db, err := Open("pgx", source)
     if err != nil {
-        return nil, nil, err
+        return nil, err
     }
 
-    adapter := NewDBAdapter(db)
-    log := simplemigrations.NopLogger{}  // Or your logger
-
-    // For production: use default schema
-    cleanup, err := simplemigrations.MigrateToLatestWithSchema(
-        ctx, log, adapter,
+    // Without a temporary schema, there is nothing to clean up.
+    _, err = simplemigrations.MigrateToLatestWithSchema(
+        ctx,
+        simplemigrations.NopLogger{},  // Or your logger
+        NewDBAdapter(db),
         "",     // empty = default schema
         false,  // not temporary
         Migrations,
-        func(err error) bool { return false },  // no retries
+        retryOnFreshDatabase(),
     )
     if err != nil {
-        db.Close()
-        return nil, nil, err
+        _ = db.Close()
+        return nil, err
     }
 
-    return db, cleanup, nil
-}
-
-// For tests: use isolated temporary schema
-func SetupTestDatabase(ctx context.Context, t *testing.T, source, schemaName string) (*DB, func() error, error) {
-    db, err := Open("pgx", source)
-    if err != nil {
-        return nil, nil, err
-    }
-
-    adapter := NewDBAdapter(db)
-    log := simplemigrations.NopLogger{}
-
-    retryCount := 0
-    shouldRetry := func(err error) bool {
-        // Retry on "undefined table" errors (fresh schema)
-        if retryCount > 3 {
-            return false
-        }
-        retryCount++
-        return true
-    }
-
-    cleanup, err := simplemigrations.MigrateToLatestWithSchema(
-        ctx, log, adapter,
-        schemaName,  // isolated schema
-        true,        // temporary = cleanup drops schema
-        Migrations,
-        shouldRetry,
-    )
-    if err != nil {
-        db.Close()
-        return nil, nil, err
-    }
-
-    return db, cleanup, nil
+    return db, nil
 }
 ```
+
+### Step 6: Isolate Tests
+
+Give every test its own temporary schema. The library sets `search_path` only on the connection that runs the migrations, so set it in the connection string to cover the whole pool:
+
+```go
+import (
+    "context"
+    "net/url"
+    "strings"
+    "testing"
+
+    "github.com/amwolff/simplemigrations"
+    "github.com/jackc/pgx/v5"
+)
+
+func SetupTestDatabase(t *testing.T, source, schema string) *DB {
+    t.Helper()
+
+    // Not t.Context(), which is canceled before the t.Cleanup functions run.
+    ctx := context.Background()
+
+    u, err := url.Parse(source)
+    if err != nil {
+        t.Fatal(err)
+    }
+    q := u.Query()
+    q.Set("search_path", pgx.Identifier{schema}.Sanitize())
+    u.RawQuery = strings.ReplaceAll(q.Encode(), "+", "%20") // pgx doesn't decode + as a space
+
+    db, err := Open("pgx", u.String())
+    if err != nil {
+        t.Fatal(err)
+    }
+    t.Cleanup(func() { _ = db.Close() })
+
+    cleanup, err := simplemigrations.MigrateToLatestWithSchema(
+        ctx,
+        simplemigrations.NopLogger{},
+        NewDBAdapter(db),
+        schema,  // isolated schema
+        true,    // temporary = cleanup drops schema
+        Migrations,
+        retryOnFreshDatabase(),
+    )
+    if err != nil {
+        t.Fatal(err)
+    }
+    t.Cleanup(func() {
+        if err := cleanup(); err != nil {
+            t.Error(err)
+        }
+    })
+
+    return db
+}
+```
+
+If you can't change the connection string, call `SetSearchPathTo` at the start of every transaction instead.
 
 ## Migration Best Practices
 
@@ -336,25 +401,10 @@ func SetupTestDatabase(ctx context.Context, t *testing.T, source, schemaName str
 2. **Migrations are ordered by version** - The library validates this automatically
 3. **Each migration has unique version** - Duplicates cause errors
 4. **Migrations are idempotent when re-run** - Already-applied versions are skipped
-5. **Use multiple queries per migration** - For complex changes that must succeed together
+5. **All pending migrations share one transaction** - They are applied together or not at all, so avoid statements that can't run in a transaction, such as `CREATE INDEX CONCURRENTLY`
 6. **Keep migrations immutable** - Never modify a migration after it's been applied
 7. **Test with temporary schemas** - Use `MigrateToLatestWithSchema` with `temporary=true`
-
-## Retry Logic for Fresh Databases
-
-When using `MigrateToLatestWithSchema`, provide a retry function for handling fresh database scenarios:
-
-```go
-func shouldRetry(err error) bool {
-    // PostgreSQL error code 42P01 = undefined_table
-    // This indicates the schema_versions table doesn't exist yet
-    var pgErr *pgconn.PgError
-    if errors.As(err, &pgErr) && pgErr.Code == "42P01" {
-        return true
-    }
-    return false
-}
-```
+8. **Don't downgrade** - A build that knows fewer migrations than the database has applied fails with an error
 
 ## Logger Implementation
 
@@ -378,10 +428,10 @@ func (l *SlogLogger) Warn(ctx context.Context, msg string, args ...any) {
 
 ## Complete Example
 
-See the `simplemigrations` repository's `internal/fruitsdbx/` directory for a complete working example that demonstrates:
+See [`simplemigrations_test.go`](https://github.com/amwolff/simplemigrations/blob/main/simplemigrations_test.go) and [`internal/fruitsdbx`](https://github.com/amwolff/simplemigrations/tree/main/internal/fruitsdbx) for a complete working example that demonstrates:
 
 - DBX schema definition with `schema_version` model
 - Generated Go code and SQL schema
-- Adapter implementation in test file
+- Adapter implementation
 - Migration definitions
 - Usage with `MigrateToLatestWithSchema`

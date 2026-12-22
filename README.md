@@ -1,6 +1,6 @@
 # bits
 
-Environment bootstrap, Go utilities and a [Claude Code plugin](https://code.claude.com/docs/en/plugins) marketplace.
+Environment bootstrap, Go utilities and an [agent plugin](https://agent-plugins.org).
 
 ## Setup
 
@@ -23,8 +23,16 @@ Per-machine additions go in `~/.config/bits/aliases.local.sh`, which bits never 
 ## Install
 
 ```
+# Claude Code
 /plugin marketplace add amwolff/bits
-/plugin install amwolff-grimoire@bits
+/plugin install bits@amwolff
+
+# Codex
+codex plugin marketplace add amwolff/bits
+codex plugin add bits@amwolff
+
+# Antigravity CLI
+agy plugin install https://github.com/amwolff/bits
 ```
 
 ### Recommended extras

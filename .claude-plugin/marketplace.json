@@ -1,18 +1,15 @@
 {
-  "name": "bits",
+  "name": "amwolff",
   "owner": {
     "name": "Artur M. Wolff",
     "email": "artur.m.wolff@gmail.com"
   },
-  "metadata": {
-    "description": "Dark arts of database sorcery and other forbidden knowledge for Claude Code",
-    "version": "0.1.0"
-  },
+  "description": "Skills for coding agents",
   "plugins": [
     {
-      "name": "amwolff-grimoire",
-      "description": "Go database skills (DBX, simplemigrations) and code review agents (API client, code quality, security)",
-      "source": "./plugins/amwolff-grimoire"
+      "name": "bits",
+      "description": "Go database skills: DBX and simplemigrations",
+      "source": "./plugins/bits"
     }
   ]
 }
