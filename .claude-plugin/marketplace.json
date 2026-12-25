@@ -4,11 +4,11 @@
     "name": "Artur M. Wolff",
     "email": "artur.m.wolff@gmail.com"
   },
-  "description": "Skills for coding agents",
+  "description": "Skills and subagents for coding agents",
   "plugins": [
     {
       "name": "bits",
-      "description": "Go database skills: DBX and simplemigrations",
+      "description": "Go database skills (DBX and simplemigrations) and a code review agent",
       "source": "./plugins/bits"
     }
   ]
