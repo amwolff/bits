@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "bits",
-      "description": "Go database skills (DBX and simplemigrations), a Simplified Technical English skill and a code review agent",
+      "description": "Go database skills (DBX and simplemigrations), a Simplified Technical English skill, coding guidelines and a code review agent",
       "source": "./plugins/bits"
     }
   ]
