@@ -5,11 +5,15 @@
     "email": "artur.m.wolff@gmail.com"
   },
   "description": "Skills and subagents for coding agents",
+  "allowCrossMarketplaceDependenciesOn": ["claude-plugins-official"],
   "plugins": [
     {
       "name": "bits",
       "description": "Go database skills (DBX and simplemigrations), a Simplified Technical English skill, coding guidelines and a code review agent",
-      "source": "./plugins/bits"
+      "source": "./plugins/bits",
+      "dependencies": [
+        { "name": "superpowers", "marketplace": "claude-plugins-official" }
+      ]
     }
   ]
 }
