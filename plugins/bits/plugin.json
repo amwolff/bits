@@ -1,13 +1,13 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bits",
-  "version": "0.5.0",
-  "description": "Go database skills (DBX and simplemigrations), a Simplified Technical English skill, coding guidelines and a code review agent",
+  "version": "0.6.0",
+  "description": "Go database skills (DBX and simplemigrations), a Simplified Technical English skill, coding guidelines and code review agents",
   "author": {
     "name": "Artur M. Wolff",
     "url": "https://github.com/amwolff"
   },
   "repository": "https://github.com/amwolff/bits",
   "license": "MIT",
-  "keywords": ["go", "database", "dbx", "migrations", "postgres", "sqlite", "code-review", "technical-writing", "coding-guidelines"]
+  "keywords": ["go", "database", "dbx", "migrations", "postgres", "sqlite", "code-review", "code-style", "technical-writing", "coding-guidelines"]
 }

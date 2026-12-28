@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "bits",
-      "description": "Go database skills (DBX and simplemigrations), a Simplified Technical English skill, coding guidelines and a code review agent",
+      "description": "Go database skills (DBX and simplemigrations), a Simplified Technical English skill, coding guidelines and code review agents",
       "source": "./plugins/bits",
       "dependencies": [
         { "name": "superpowers", "marketplace": "claude-plugins-official" }
