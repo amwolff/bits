@@ -37,7 +37,10 @@ agy plugin install https://github.com/amwolff/bits
 
 ### Recommended extras
 
-- **gopls-lsp** — `/plugin install gopls-lsp@claude-plugins-official` (requires [`gopls`](https://pkg.go.dev/golang.org/x/tools/gopls))
+- **[gopls](https://pkg.go.dev/golang.org/x/tools/gopls)** — `go install golang.org/x/tools/gopls@latest`; Claude Code picks it up, Codex also needs:
+  ```
+  codex mcp add gopls -- gopls mcp
+  ```
 - **[Playwright CLI](https://github.com/microsoft/playwright-cli)** — browser automation for coding agents
   ```
   npm install -g @playwright/cli@latest

@@ -12,6 +12,7 @@
       "description": "Go database skills (DBX and simplemigrations), a Simplified Technical English skill, coding guidelines, code review agents and GitHub code search",
       "source": "./plugins/bits",
       "dependencies": [
+        { "name": "gopls-lsp", "marketplace": "claude-plugins-official" },
         { "name": "superpowers", "marketplace": "claude-plugins-official" }
       ]
     }
